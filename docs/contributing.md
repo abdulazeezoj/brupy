@@ -214,7 +214,7 @@ A **template**-level `template.json` (sits beside `files/`):
   evaluated against the fully resolved answers. **A later layer's file
   silently overwrites an earlier one at the same relative path** — this
   is the mechanism `rest-api` uses to swap in a DB-backed
-  `routes/items.py` over the plain in-memory one from `files/`, rather
+  `routes/v1/items.py` over the plain in-memory one from `files/`, rather
   than sprinkling `{% if %}` through shared code.
 - **`skills`** — see [Adding a skill](#adding-a-skill) below.
 
@@ -237,7 +237,7 @@ inside any layer:
 !!! tip "Layer vs. inline `{% if %}`"
     Prefer a **layer** when a whole file either exists for a given
     combination of choices or it doesn't — keeps generated *code*
-    readable (one clean `routes/items.py`, not four nested `{% if %}`
+    readable (one clean `routes/v1/items.py`, not four nested `{% if %}`
     blocks). Reach for an inline `{% if %}` only for "gathering" files
     that inherently need to mention several orthogonal choices in one
     place — `pyproject.toml`'s dependency list, `README.md`/`AGENTS.md`,
