@@ -13,7 +13,7 @@ from typing import Any
 import questionary
 from rich.console import Console
 
-from brupy.errors import BrupyUserError
+from brupy.errors import BrupyError, BrupyUserError
 from brupy.generator import FrameworkMeta, TemplateMeta, when_matches
 from brupy.naming import validate_project_name
 
@@ -69,6 +69,11 @@ def _select_enabled(
         return value
 
     enabled = [e for e in entries if e.enabled]
+    if not enabled:
+        # A bundled-content bug (every entry disabled), never something
+        # the CLI user typed — same class of error as `get_skill`'s
+        # unknown-skill-id case, not a `BrupyUserError`.
+        raise BrupyError(f"No enabled choices available for {question!r}.")
     default = default_id if default_id in {e.id for e in enabled} else enabled[0].id
 
     if not interactive:

@@ -9,6 +9,20 @@ Versions follow `v{release}.{feature}.{fixes}` (see
 (starting at `0`), `feature` bumps for new user-facing capability,
 `fixes` bumps for patches with no new capability.
 
+## v0.23.0 — 2026-11-30
+
+### Changed
+
+- **The "Next steps" printed after generating a project now actually lists every command the chosen options need**, not just `cd`/`uv sync`/the framework run command. It was previously silently incomplete — README's own sample transcript and several `docs/project-templates/*.md` pages already showed `uv run alembic upgrade head` and a worker run command as if the CLI printed them, but it never did. Now it also prints:
+  - `uv run alembic upgrade head` whenever Alembic migrations were chosen.
+  - The worker run command (`uv run taskiq worker ...`/`celery -A ...worker...`) *and* the matching scheduler run command (`uv run taskiq scheduler ...`/`celery -A ...scheduler... beat`) whenever a background worker was chosen.
+
+### Fixed
+
+- **`brupy list-templates` was the only command without the standard error-handling contract** — a malformed/corrupt bundled `template.json` would surface as a raw Python traceback instead of this CLI's usual `[red]Unexpected error[/red]` + exit code 2. Now wrapped in the same `_with_error_handling` every other command uses.
+- **A framework or template with every entry disabled could crash the wizard with a bare `IndexError`** instead of a clear error — `prompts._select_enabled` now raises `BrupyError` ("No enabled choices available for ...") for that bundled-content-bug case, the same error class `generator.get_skill` already uses for an unknown skill id.
+- **CI only ever ran against Python 3.11**, despite `pyproject.toml` declaring `requires-python = ">=3.11"` with no upper bound — nothing verified Brupy actually works on 3.12/3.13. `ci.yml` now runs the full test suite across a 3.11-3.13 matrix; `cd.yml`'s pre-publish gate stays single-version, since by the time a commit is tagged, CI's matrix already validated it.
+
 ## v0.22.0 — 2026-09-14
 
 ### Changed

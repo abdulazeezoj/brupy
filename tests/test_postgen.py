@@ -16,6 +16,7 @@ def _summary_kwargs(**overrides):
     kwargs = dict(
         project_name="My Api",
         slug="my-api",
+        package_name="my_api",
         template_full_id="fastapi/hello-world",
         target_dir=Path("my-api"),
         created=[Path("pyproject.toml")],
@@ -171,3 +172,39 @@ def test_print_summary_omits_options_line_when_empty_dict(capsys):
 def test_print_summary_shows_options_line_when_present(capsys):
     postgen.print_summary(**_summary_kwargs(options={"config": True}))
     assert "Options: config=True" in capsys.readouterr().out
+
+
+def test_print_summary_suggests_alembic_upgrade_when_migrations_chosen(capsys):
+    postgen.print_summary(**_summary_kwargs(options={"migrations": True}))
+    out = capsys.readouterr().out
+    assert "uv run alembic upgrade head" in out
+
+
+def test_print_summary_omits_alembic_upgrade_when_migrations_not_chosen(capsys):
+    postgen.print_summary(**_summary_kwargs(options={"migrations": False}))
+    assert "alembic upgrade head" not in capsys.readouterr().out
+
+
+def test_print_summary_suggests_taskiq_worker_and_scheduler(capsys, monkeypatch):
+    # A wide console avoids rich wrapping these long command lines mid-string
+    # (the default terminal-width Console would split them unpredictably).
+    monkeypatch.setattr(postgen, "console", postgen.Console(width=200))
+    postgen.print_summary(**_summary_kwargs(options={"worker": "taskiq"}))
+    out = capsys.readouterr().out
+    assert "uv run taskiq worker my_api.worker:broker --app-dir src" in out
+    assert "uv run taskiq scheduler my_api.scheduler:scheduler --app-dir src" in out
+
+
+def test_print_summary_suggests_celery_worker_and_beat(capsys, monkeypatch):
+    monkeypatch.setattr(postgen, "console", postgen.Console(width=200))
+    postgen.print_summary(**_summary_kwargs(options={"worker": "celery"}))
+    out = capsys.readouterr().out
+    assert "celery -A my_api.worker.celery_app worker --loglevel=info" in out
+    assert "celery -A my_api.scheduler:celery_app beat --loglevel=info" in out
+
+
+def test_print_summary_omits_worker_next_steps_when_none(capsys):
+    postgen.print_summary(**_summary_kwargs(options={"worker": "none"}))
+    out = capsys.readouterr().out
+    assert "taskiq" not in out
+    assert "celery" not in out

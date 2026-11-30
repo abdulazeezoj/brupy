@@ -625,6 +625,21 @@ def test_list_templates_cmd_marks_disabled_entries(tmp_path: Path, monkeypatch):
     assert "Basic (coming soon)" in result.stdout
 
 
+def test_list_templates_cmd_reports_unexpected_error(monkeypatch):
+    # A corrupt/malformed bundled template.json shouldn't surface as a
+    # raw traceback — list-templates gets the same error contract as
+    # every other command (_with_error_handling), not a bare exception.
+    def _raise(*args, **kwargs):
+        raise RuntimeError("malformed template.json")
+
+    monkeypatch.setattr(generator, "list_frameworks", _raise)
+    result = runner.invoke(app, ["list-templates"])
+
+    assert result.exit_code == 2
+    assert "Unexpected error" in result.stdout
+    assert "malformed template.json" in result.stdout
+
+
 def test_new_prints_update_notice_when_newer_version_available(
     tmp_path: Path, monkeypatch
 ):

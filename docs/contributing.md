@@ -362,15 +362,17 @@ precisely because no single layer can make both of them at once.
 request: `uv sync --locked` (fails if `uv.lock` has drifted from
 `pyproject.toml`), the full `uv run pytest` gate described above, and a
 smoke check that the installed console script runs
-(`uv run brupy --version`). It runs against a single Python version —
-3.11, the floor set by `requires-python` — since Brupy's own code has
-no version-specific branches.
+(`uv run brupy --version`). It runs this across a matrix of every
+Python version `requires-python` claims to support (3.11-3.13), not
+just the one `.python-version` defaults local development to.
 
 `.github/workflows/cd.yml` fires only on pushing a `v*` tag. It has two
 jobs:
 
-1. **`test`** — the identical gate CI runs. A tag with a red test suite
-   never reaches the next job.
+1. **`test`** — the same gate CI runs, re-run as a final check on the
+   exact commit being released (single Python version — ci.yml's matrix
+   already validated compatibility on this commit before it was
+   tagged). A tag with a red test suite never reaches the next job.
 2. **`publish`** — verifies the pushed tag's version matches
    `pyproject.toml`'s `version` (refuses to publish on a mismatch, so a
    manually mistagged commit can't ship under the wrong version), runs

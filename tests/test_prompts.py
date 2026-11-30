@@ -9,7 +9,7 @@ import questionary
 import pytest
 
 from brupy import prompts
-from brupy.errors import BrupyUserError
+from brupy.errors import BrupyError, BrupyUserError
 from brupy.generator import FrameworkMeta, TemplateLayer, TemplateMeta, TemplateOption
 
 FASTAPI = FrameworkMeta(id="fastapi", label="FastAPI", description="", enabled=True, path=None)
@@ -103,6 +103,18 @@ def test_prompt_template_flag_disabled_rejected():
 def test_prompt_template_non_interactive_picks_first_enabled():
     result = prompts.prompt_template(None, [HELLO_WORLD, SOON_TEMPLATE], interactive=False)
     assert result == "hello-world"
+
+
+def test_prompt_framework_no_enabled_entries_raises_brupy_error():
+    # A bundled-content bug (every framework disabled), never something
+    # the CLI user typed — must not surface as a bare IndexError.
+    with pytest.raises(BrupyError, match="No enabled choices"):
+        prompts.prompt_framework(None, [FLASK_SOON], interactive=False)
+
+
+def test_prompt_template_no_enabled_entries_raises_brupy_error():
+    with pytest.raises(BrupyError, match="No enabled choices"):
+        prompts.prompt_template(None, [SOON_TEMPLATE], interactive=True)
 
 
 def test_prompt_framework_remembered_default_used_interactive(monkeypatch):
