@@ -19,6 +19,16 @@ def setup_middleware(app: Flask) -> None:
     def _apply_middleware(response):
         if hasattr(g, "_start_time"):
             response.headers["X-Process-Time"] = f"{time.perf_counter() - g._start_time:.4f}"
+
+        # The response varies with Origin whether or not CORS headers end up
+        # added (an allowed origin gets them, a disallowed one doesn't) — a
+        # shared cache must know that, or it can serve one origin's response
+        # (with its Access-Control-Allow-Origin) to a different origin.
+        existing_vary = [v.strip() for v in response.headers.get("Vary", "").split(",") if v.strip()]
+        if "Origin" not in existing_vary:
+            existing_vary.append("Origin")
+        response.headers["Vary"] = ", ".join(existing_vary)
+
         origin = request.headers.get("Origin")
         if origin and (settings.cors_origins == ["*"] or origin in settings.cors_origins):
             response.headers["Access-Control-Allow-Origin"] = origin
