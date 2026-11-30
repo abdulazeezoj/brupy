@@ -121,18 +121,21 @@ my-api/
     main.py              FastAPI entrypoint: app, lifespan, mounted routers
     worker.py            worker entrypoint (only if a worker is chosen)
     scheduler.py          scheduler entrypoint (only if a worker is chosen)
-    routes/               one module per HTTP resource
-      items.py
+    routes/               one module per HTTP resource, grouped by API version
+      v1/
+        items.py            mounted at /v1 in main.py
     tasks/                 one module per background job (only if a worker is chosen)
       example.py
     core/                   shared infrastructure
       config.py               settings (pydantic-settings)
+      middleware.py            CORS + request-timing, wired via setup_middleware(app)
       db.py                    async engine/session (only if a database is chosen)
       redis.py                 Redis client (only if redis resolves true)
-    schemas/                Pydantic request/response models, one file per resource
-      items.py
-    models/                  ORM models, one file per resource (only if a database is chosen)
-      items.py
+    schemas/                Pydantic request/response models, grouped by version
+      v1/
+        example.py             example resource's request/response models
+    models/                  ORM models, one file per resource, NOT versioned
+      example.py               (only if a database is chosen)
   scripts/                 one-off/operational scripts (always present)
   tests/
     unit/                   no I/O
@@ -146,9 +149,18 @@ my-api/
   Dockerfile               (only if --docker)
 ```
 
-`hello-world` is the same shape, minus the extras. `full-stack` swaps
-`routes/` + `schemas/` for `routes/` returning HTML fragments plus
-`templates/` + `static/` (Jinja2 + HTMX, optionally Tailwind CSS). See
+Routes and schemas are versioned (`v1/`, a future `v2/` sibling for a
+breaking change); `models/` isn't — it's a persistence shape, not a
+wire contract, and keeps serving every API version. `middleware.py`
+(CORS + a response-timing header) is generated for every template that
+has a `core/`.
+
+`hello-world` is the same shape, minus the extras — just `core/`
+(`config.py` + `middleware.py`, only if the `config` option is chosen)
+and `tests/unit/`. `full-stack` swaps versioned `routes/` + `schemas/`
+for unversioned `routes/` returning HTML fragments plus `templates/` +
+`static/` (Jinja2 + HTMX, optionally Tailwind CSS) — versioning doesn't
+apply to a server-rendered UI the way it does to a JSON API. See
 [Templates](https://abdulazeezoj.github.io/brupy/project-templates/)
 for the exact generated layout of every framework and template
 combination.

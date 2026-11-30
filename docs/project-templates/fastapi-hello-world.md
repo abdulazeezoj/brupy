@@ -105,17 +105,19 @@ my-api/
 │       ├── __init__.py
 │       ├── core/
 │       │   ├── __init__.py
-│       │   └── config.py     # Settings, loaded from .env
+│       │   ├── config.py     # Settings, loaded from .env
+│       │   └── middleware.py # CORS + a response-timing header, via setup_middleware(app)
 │       └── main.py           # reads settings.app_name / settings.debug
 ├── .env                       # git-ignored
 ├── .env.example                # checked-in reference
 └── ...
 ```
 
-`config.py` lives under `core/` even in this single-file template, so a
-project that later grows into [rest-api](fastapi-rest-api.md)'s fuller
-`core/`/`routes/`/`tasks/` layout doesn't have to relearn where config
-lives.
+`config.py`/`middleware.py` live under `core/` even in this
+single-file template, so a project that later grows into
+[rest-api](fastapi-rest-api.md)'s fuller `core/`/`routes/`/`tasks/`
+layout doesn't have to relearn where config and cross-cutting
+infrastructure live.
 
 ## Docker
 

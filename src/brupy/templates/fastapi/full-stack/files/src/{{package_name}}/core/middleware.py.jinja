@@ -1,0 +1,31 @@
+"""Request/response middleware: CORS and a response-time header. Kept
+in one place and wired into `main.py` via a single `setup_middleware(app)`
+call — a new middleware is one function here plus one `app.add_middleware(...)`
+line below, not a growing pile of calls in `main.py` itself."""
+
+import time
+
+from fastapi import FastAPI, Request
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.cors import CORSMiddleware
+
+from {{ package_name }}.core.config import settings
+
+
+class TimingMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        start = time.perf_counter()
+        response = await call_next(request)
+        response.headers["X-Process-Time"] = f"{time.perf_counter() - start:.4f}"
+        return response
+
+
+def setup_middleware(app: FastAPI) -> None:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    app.add_middleware(TimingMiddleware)

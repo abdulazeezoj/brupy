@@ -194,6 +194,7 @@ src/{{ package_name }}/
 {% endif %}
   core/                     shared infrastructure
     config.py                settings (pydantic-settings)
+    middleware.py             CORS + request-timing, wired via setup_middleware(app)
 {% if database != "none" %}
     db.py                     engine/session setup
 {% endif %}

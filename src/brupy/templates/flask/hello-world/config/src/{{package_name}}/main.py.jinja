@@ -1,10 +1,12 @@
 from flask import Flask
 
 from {{ package_name }}.core.config import settings
+from {{ package_name }}.core.middleware import setup_middleware
 
 app = Flask(__name__)
 app.config["APP_NAME"] = settings.app_name
 app.config["DEBUG"] = settings.debug
+setup_middleware(app)
 
 
 @app.get("/")

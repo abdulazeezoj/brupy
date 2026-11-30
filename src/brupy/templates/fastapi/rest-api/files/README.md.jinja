@@ -28,7 +28,7 @@ to point at yours before starting the app.
 {% endif %}
 
 Then open <http://127.0.0.1:8000> — you should see `{"message": "Hello, World!"}`.
-Try the `items` resource at `/items/` (`POST`/`GET`/`DELETE`), or the
+Try the `items` resource at `/v1/items/` (`POST`/`GET`/`DELETE`), or the
 interactive docs at `/docs`.
 
 ## Test
@@ -122,10 +122,12 @@ src/{{ package_name }}/
   worker.py               {{ worker }} entrypoint — broker/app setup
   scheduler.py             {{ worker }} scheduler — decides when to enqueue tasks
 {% endif %}
-  routes/                  one module per resource
-    items.py                example resource
+  routes/                  one module per resource, grouped by API version
+    v1/
+      items.py                example resource — mounted at /v1 in main.py
   core/                     shared infrastructure
     config.py                settings (pydantic-settings)
+    middleware.py             CORS + request-timing, wired via setup_middleware(app)
 {% if database != "none" %}
     db.py                     async engine/session
 {% endif %}
@@ -136,11 +138,13 @@ src/{{ package_name }}/
   tasks/                    one module per background job
     example.py                the /tasks/add demo task
 {% endif %}
-  schemas/                  Pydantic request/response models, one file per resource
-    items.py                 example resource
+  schemas/                  Pydantic request/response models, grouped by version
+    v1/
+      example.py               example resource's request/response models
 {% if database != "none" %}
-  models/                    {{ orm }} models, one file per resource
-    items.py                  example resource
+  models/                    {{ orm }} models, one file per resource (not versioned —
+                              a persistence shape, not a wire contract)
+    example.py                example resource
 {% endif %}
 scripts/                   one-off/operational scripts
 tests/

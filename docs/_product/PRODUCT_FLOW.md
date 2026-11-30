@@ -293,33 +293,41 @@ Creating my-api/ from fastapi/rest-api...
   ✔ .env.example
   ✔ .gitignore
   ✔ AGENTS.md
+  ✔ CLAUDE.md
   ✔ README.md
-  ✔ alembic.ini
   ✔ alembic/env.py
   ✔ alembic/script.py.mako
   ✔ alembic/versions/.gitkeep
+  ✔ alembic.ini
   ✔ pyproject.toml
+  ✔ scripts/README.md
+  ✔ scripts/seed.py
   ✔ src/my_api/__init__.py
   ✔ src/my_api/core/__init__.py
   ✔ src/my_api/core/config.py
   ✔ src/my_api/core/db.py
+  ✔ src/my_api/core/middleware.py
   ✔ src/my_api/main.py
   ✔ src/my_api/models/__init__.py
   ✔ src/my_api/models/example.py
   ✔ src/my_api/routes/__init__.py
-  ✔ src/my_api/routes/items.py
+  ✔ src/my_api/routes/v1/__init__.py
+  ✔ src/my_api/routes/v1/items.py
   ✔ src/my_api/scheduler.py
   ✔ src/my_api/schemas/__init__.py
-  ✔ src/my_api/schemas/example.py
+  ✔ src/my_api/schemas/v1/__init__.py
+  ✔ src/my_api/schemas/v1/example.py
   ✔ src/my_api/tasks/__init__.py
   ✔ src/my_api/tasks/example.py
   ✔ src/my_api/worker.py
-  ✔ scripts/README.md
-  ✔ scripts/seed.py
+  ✔ tests/__init__.py
   ✔ tests/conftest.py
-  ✔ tests/unit/test_main.py
+  ✔ tests/e2e/__init__.py
   ✔ tests/e2e/test_items_flow.py
+  ✔ tests/integration/__init__.py
   ✔ tests/integration/test_items_db.py
+  ✔ tests/unit/__init__.py
+  ✔ tests/unit/test_main.py
 ✔ Initialized git repository
 ✔ Installed dependencies (uv sync)
 
@@ -327,6 +335,7 @@ Success! Created my-api at ./my-api
 
 Next steps:
   cd my-api
+  uv run alembic revision --autogenerate -m "describe your change"
   uv run alembic upgrade head
   uv run fastapi dev src/my_api/main.py
   uv run taskiq worker my_api.worker:broker --app-dir src   # separate process

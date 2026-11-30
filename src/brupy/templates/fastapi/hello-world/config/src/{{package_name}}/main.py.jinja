@@ -1,8 +1,10 @@
 from fastapi import FastAPI
 
 from {{ package_name }}.core.config import settings
+from {{ package_name }}.core.middleware import setup_middleware
 
 app = FastAPI(title=settings.app_name, debug=settings.debug)
+setup_middleware(app)
 
 
 @app.get("/")
