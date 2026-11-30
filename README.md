@@ -41,6 +41,7 @@ Next steps:
   uv run alembic upgrade head
   uv run fastapi dev src/my_api/main.py
   uv run taskiq worker my_api.worker:broker --app-dir src   # separate process
+  uv run taskiq scheduler my_api.scheduler:scheduler --app-dir src   # separate process
 ```
 
 **📖 Full documentation: [abdulazeezoj.github.io/brupy](https://abdulazeezoj.github.io/brupy/)**.

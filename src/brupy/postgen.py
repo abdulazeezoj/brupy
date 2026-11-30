@@ -98,10 +98,36 @@ def install_frontend_dependencies(target_dir: Path) -> bool:
     )
 
 
+_MIGRATION_NEXT_STEPS = {
+    "flask-sqlalchemy": [
+        'uv run flask --app src/{package_name}/main.py db migrate -m "describe your change"',
+        "uv run flask --app src/{package_name}/main.py db upgrade",
+    ],
+    # sqlalchemy and sqlmodel (fastapi and flask alike) both use plain
+    # Alembic — only flask-sqlalchemy's Flask-Migrate wraps it in `flask db`.
+    "_alembic": [
+        'uv run alembic revision --autogenerate -m "describe your change"',
+        "uv run alembic upgrade head",
+    ],
+}
+
+_WORKER_NEXT_STEPS = {
+    "taskiq": [
+        "uv run taskiq worker {package_name}.worker:broker --app-dir src   # separate process",
+        "uv run taskiq scheduler {package_name}.scheduler:scheduler --app-dir src   # separate process",
+    ],
+    "celery": [
+        "PYTHONPATH=src uv run celery -A {package_name}.worker.celery_app worker --loglevel=info   # separate process",
+        "PYTHONPATH=src uv run celery -A {package_name}.scheduler:celery_app beat --loglevel=info   # separate process",
+    ],
+}
+
+
 def print_summary(
     *,
     project_name: str,
     slug: str,
+    package_name: str,
     template_full_id: str,
     target_dir: Path,
     created: list[Path],
@@ -137,10 +163,19 @@ def print_summary(
         console.print("  uv sync")
     if has_frontend and not frontend_installed_ok:
         console.print("  bun install")
+    options = options or {}
+    if options.get("migrations"):
+        migration_lines = _MIGRATION_NEXT_STEPS.get(
+            options.get("orm"), _MIGRATION_NEXT_STEPS["_alembic"]
+        )
+        for line in migration_lines:
+            console.print(f"  {line.format(package_name=package_name)}")
     if Path("dev.py") in created:
         console.print("  uv run dev.py")
     else:
         console.print(f"  {run_command}")
+    for line in _WORKER_NEXT_STEPS.get(options.get("worker"), []):
+        console.print(f"  {line.format(package_name=package_name)}")
     console.print()
     console.print("Then open [link]http://127.0.0.1:8000[/link]")
 

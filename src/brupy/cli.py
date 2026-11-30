@@ -154,6 +154,7 @@ def new(
 
 
 @app.command("list-templates")
+@_with_error_handling
 def list_templates_cmd() -> None:
     """List available framework/template combinations."""
     table = Table()
@@ -322,6 +323,7 @@ def _run_new(
     postgen.print_summary(
         project_name=project_name,
         slug=slug,
+        package_name=package_name,
         template_full_id=chosen_template.full_id,
         target_dir=target_dir,
         created=created,

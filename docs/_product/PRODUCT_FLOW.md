@@ -145,7 +145,8 @@ falls back to.
      uv run fastapi dev src/my_api/main.py
 
    Then open http://127.0.0.1:8000 — plus a migrate command, a worker
-   command, and/or Docker commands, whichever apply to what was chosen.
+   command, a scheduler command, and/or Docker commands, whichever apply
+   to what was chosen.
 ```
 
    The run command on that "Next steps" line is framework-specific —
