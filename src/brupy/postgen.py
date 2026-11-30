@@ -98,6 +98,19 @@ def install_frontend_dependencies(target_dir: Path) -> bool:
     )
 
 
+_MIGRATION_NEXT_STEPS = {
+    "flask-sqlalchemy": [
+        'uv run flask --app src/{package_name}/main.py db migrate -m "describe your change"',
+        "uv run flask --app src/{package_name}/main.py db upgrade",
+    ],
+    # sqlalchemy and sqlmodel (fastapi and flask alike) both use plain
+    # Alembic — only flask-sqlalchemy's Flask-Migrate wraps it in `flask db`.
+    "_alembic": [
+        'uv run alembic revision --autogenerate -m "describe your change"',
+        "uv run alembic upgrade head",
+    ],
+}
+
 _WORKER_NEXT_STEPS = {
     "taskiq": [
         "uv run taskiq worker {package_name}.worker:broker --app-dir src   # separate process",
@@ -152,7 +165,11 @@ def print_summary(
         console.print("  bun install")
     options = options or {}
     if options.get("migrations"):
-        console.print("  uv run alembic upgrade head")
+        migration_lines = _MIGRATION_NEXT_STEPS.get(
+            options.get("orm"), _MIGRATION_NEXT_STEPS["_alembic"]
+        )
+        for line in migration_lines:
+            console.print(f"  {line.format(package_name=package_name)}")
     if Path("dev.py") in created:
         console.print("  uv run dev.py")
     else:

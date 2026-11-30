@@ -14,7 +14,7 @@ Versions follow `v{release}.{feature}.{fixes}` (see
 ### Changed
 
 - **The "Next steps" printed after generating a project now actually lists every command the chosen options need**, not just `cd`/`uv sync`/the framework run command. It was previously silently incomplete — README's own sample transcript and several `docs/project-templates/*.md` pages already showed `uv run alembic upgrade head` and a worker run command as if the CLI printed them, but it never did. Now it also prints:
-  - `uv run alembic upgrade head` whenever Alembic migrations were chosen.
+  - The initial migration-generation command *and* the upgrade command whenever Alembic migrations were chosen — `uv run alembic revision --autogenerate ...` + `uv run alembic upgrade head` for `sqlalchemy`/`sqlmodel`, or Flask-Migrate's `uv run flask ... db migrate` + `db upgrade` for `flask-sqlalchemy` (a bare `alembic upgrade head` would be a no-op on a fresh project — `alembic/versions/` starts empty — and Flask-Migrate projects aren't wired for plain Alembic commands at all).
   - The worker run command (`uv run taskiq worker ...`/`celery -A ...worker...`) *and* the matching scheduler run command (`uv run taskiq scheduler ...`/`celery -A ...scheduler... beat`) whenever a background worker was chosen.
 
 ### Fixed

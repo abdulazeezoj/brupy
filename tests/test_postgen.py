@@ -174,15 +174,39 @@ def test_print_summary_shows_options_line_when_present(capsys):
     assert "Options: config=True" in capsys.readouterr().out
 
 
-def test_print_summary_suggests_alembic_upgrade_when_migrations_chosen(capsys):
-    postgen.print_summary(**_summary_kwargs(options={"migrations": True}))
+def test_print_summary_suggests_alembic_revision_and_upgrade_for_sqlalchemy(capsys):
+    postgen.print_summary(
+        **_summary_kwargs(options={"migrations": True, "orm": "sqlalchemy"})
+    )
+    out = capsys.readouterr().out
+    assert 'uv run alembic revision --autogenerate -m "describe your change"' in out
+    assert "uv run alembic upgrade head" in out
+    assert "flask db" not in out
+
+
+def test_print_summary_suggests_alembic_revision_and_upgrade_for_sqlmodel(capsys):
+    postgen.print_summary(
+        **_summary_kwargs(options={"migrations": True, "orm": "sqlmodel"})
+    )
     out = capsys.readouterr().out
     assert "uv run alembic upgrade head" in out
 
 
-def test_print_summary_omits_alembic_upgrade_when_migrations_not_chosen(capsys):
+def test_print_summary_suggests_flask_migrate_for_flask_sqlalchemy(capsys):
+    postgen.print_summary(
+        **_summary_kwargs(options={"migrations": True, "orm": "flask-sqlalchemy"})
+    )
+    out = capsys.readouterr().out
+    assert 'uv run flask --app src/my_api/main.py db migrate -m "describe your change"' in out
+    assert "uv run flask --app src/my_api/main.py db upgrade" in out
+    assert "alembic" not in out
+
+
+def test_print_summary_omits_migration_steps_when_migrations_not_chosen(capsys):
     postgen.print_summary(**_summary_kwargs(options={"migrations": False}))
-    assert "alembic upgrade head" not in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "alembic" not in out
+    assert "flask db" not in out
 
 
 def test_print_summary_suggests_taskiq_worker_and_scheduler(capsys, monkeypatch):
