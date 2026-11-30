@@ -57,6 +57,7 @@ See [Styling](#styling-cssvanilla-vs-csstailwind) below.
       example.py
     core/                   shared infrastructure
       config.py               settings (pydantic-settings) — always
+      middleware.py            CORS + a response-timing header — always
       templates.py             the shared Jinja2Templates instance — always
       db.py                    async engine/session (iff a database is chosen)
       redis.py                 Redis client (iff redis resolves true)

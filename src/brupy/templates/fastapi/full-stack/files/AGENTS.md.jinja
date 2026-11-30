@@ -86,6 +86,8 @@ Next.js only enforces structure for routing, nothing else):
 {% endif %}
 - `src/{{ package_name }}/core/` — shared infrastructure every
   route/task might depend on: `config.py` (`Settings`, always),
+  `middleware.py` (CORS + a response-timing header, wired via
+  `setup_middleware(app)` in `main.py`),
   `templates.py` (the shared `Jinja2Templates` instance, always), {% if database != "none" %}`db.py`
   (async engine/session), {% endif %}{% if redis %}`redis.py` (the `redis_client`), {% endif %}and
   the natural home for anything similar later. Add

@@ -9,6 +9,14 @@ Versions follow `v{release}.{feature}.{fixes}` (see
 (starting at `0`), `feature` bumps for new user-facing capability,
 `fixes` bumps for patches with no new capability.
 
+## v0.23.0 — 2026-11-30
+
+### Changed
+
+- **`rest-api` now versions its API surface**, for both FastAPI and Flask: `routes/` and `schemas/` are grouped under `v1/` (a future breaking change gets a new `v2/` sibling instead of an in-place edit), with the version prefix applied at mount time (`app.include_router(items_router, prefix="/v1")` for FastAPI; `app.register_blueprint(items_bp, url_prefix="/v1/items")` for Flask — the route/blueprint itself no longer carries a hardcoded prefix). `models/` is deliberately **not** versioned — it's a persistence shape, not a wire contract, and keeps serving every schema version.
+- **Every template with a `core/` directory now also gets `core/middleware.py`**, wired into `main.py`/`create_app()` via a single `setup_middleware(app)` call: CORS (configurable via a new `cors_origins` setting, default `["*"]`) and an `X-Process-Time` response-timing header. Applies to `rest-api`, `full-stack`, and `hello-world` (only when `-o config=true`, since that's the only case `hello-world` has a `core/` at all).
+- `AGENTS.md`, every affected template's `README.md`, root `README.md`, the relevant `docs/project-templates/*.md` pages, and `docs/_product/PRODUCT_ARCH.md`/`PRODUCT_FLOW.md` are updated to match — including fixing a few stale `items.py` mentions under `models/`/`schemas/` left over from v0.22.0's `example.py` rename, and `PRODUCT_FLOW.md`'s "Next steps" transcript, which still showed the pre-v0.23.0 single-line `alembic upgrade head` from before that fix.
+
 ## v0.22.0 — 2026-09-14
 
 ### Changed

@@ -387,7 +387,9 @@ def test_new_rest_api_with_options(tmp_path: Path, monkeypatch):
     )
     assert "broker=none," in result.stdout
     assert "redis=False" in result.stdout
-    assert (tmp_path / "my-api" / "src" / "my_api" / "routes" / "items.py").is_file()
+    assert (
+        tmp_path / "my-api" / "src" / "my_api" / "routes" / "v1" / "items.py"
+    ).is_file()
     assert not (tmp_path / "my-api" / "src" / "my_api" / "db").exists()
 
 

@@ -1,0 +1,39 @@
+"""Request/response middleware: CORS headers and a response-time header,
+via Flask's before/after_request hooks. Kept in one place and wired into
+`main.py` via a single `setup_middleware(app)` call — a new middleware is
+one hook here, not scattered calls in `main.py` itself."""
+
+import time
+
+from flask import Flask, g, request
+
+from {{ package_name }}.core.config import settings
+
+
+def setup_middleware(app: Flask) -> None:
+    @app.before_request
+    def _start_timer() -> None:
+        g._start_time = time.perf_counter()
+
+    @app.after_request
+    def _apply_middleware(response):
+        if hasattr(g, "_start_time"):
+            response.headers["X-Process-Time"] = f"{time.perf_counter() - g._start_time:.4f}"
+
+        # The response varies with Origin whether or not CORS headers end up
+        # added (an allowed origin gets them, a disallowed one doesn't) — a
+        # shared cache must know that, or it can serve one origin's response
+        # (with its Access-Control-Allow-Origin) to a different origin.
+        existing_vary = [v.strip() for v in response.headers.get("Vary", "").split(",") if v.strip()]
+        if "Origin" not in existing_vary:
+            existing_vary.append("Origin")
+        response.headers["Vary"] = ", ".join(existing_vary)
+
+        origin = request.headers.get("Origin")
+        if origin and (settings.cors_origins == ["*"] or origin in settings.cors_origins):
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers["Access-Control-Allow-Methods"] = (
+                "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+            )
+            response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+        return response

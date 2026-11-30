@@ -124,7 +124,8 @@ my-api/
 │       ├── __init__.py
 │       ├── core/
 │       │   ├── __init__.py
-│       │   └── config.py     # Settings, loaded from .env
+│       │   ├── config.py     # Settings, loaded from .env
+│       │   └── middleware.py # CORS + a response-timing header, via setup_middleware(app)
 │       └── main.py           # reads app.config["APP_NAME"] / ["DEBUG"]
 ├── .env                       # git-ignored
 ├── .env.example                # checked-in reference

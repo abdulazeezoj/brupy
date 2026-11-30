@@ -10,6 +10,7 @@ from {{ package_name }}.core.config import settings
 {% if database != "none" and not migrations %}
 from {{ package_name }}.core.db import init_db
 {% endif %}
+from {{ package_name }}.core.middleware import setup_middleware
 from {{ package_name }}.routes.todos import router as todos_router
 {% if worker != "none" %}
 from {{ package_name }}.tasks.example import add
@@ -40,6 +41,7 @@ app = FastAPI(title=settings.app_name, debug=settings.debug, lifespan=lifespan)
 {% else %}
 app = FastAPI(title=settings.app_name, debug=settings.debug)
 {% endif %}
+setup_middleware(app)
 app.mount(
     "/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static"
 )

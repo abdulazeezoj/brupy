@@ -158,11 +158,14 @@ class TestRestApiRender:
             "src/my_api/__init__.py",
             "src/my_api/core/__init__.py",
             "src/my_api/core/config.py",
+            "src/my_api/core/middleware.py",
             "src/my_api/main.py",
             "src/my_api/routes/__init__.py",
-            "src/my_api/routes/items.py",
+            "src/my_api/routes/v1/__init__.py",
+            "src/my_api/routes/v1/items.py",
             "src/my_api/schemas/__init__.py",
-            "src/my_api/schemas/example.py",
+            "src/my_api/schemas/v1/__init__.py",
+            "src/my_api/schemas/v1/example.py",
             "scripts/README.md",
             "tests/unit/test_main.py",
             "tests/__init__.py",
@@ -170,7 +173,7 @@ class TestRestApiRender:
             "tests/e2e/test_items_flow.py",
             "tests/e2e/__init__.py",
         }
-        routes = (target / "src/my_api/routes/items.py").read_text()
+        routes = (target / "src/my_api/routes/v1/items.py").read_text()
         assert "_items" in routes  # the in-memory store
         assert "Blueprint" in routes
 
@@ -212,14 +215,17 @@ class TestRestApiRender:
             "src/my_api/__init__.py",
             "src/my_api/core/__init__.py",
             "src/my_api/core/config.py",
+            "src/my_api/core/middleware.py",
             "src/my_api/core/db.py",
             "src/my_api/main.py",
             "src/my_api/models/__init__.py",
             "src/my_api/models/example.py",
             "src/my_api/routes/__init__.py",
-            "src/my_api/routes/items.py",
+            "src/my_api/routes/v1/__init__.py",
+            "src/my_api/routes/v1/items.py",
             "src/my_api/schemas/__init__.py",
-            "src/my_api/schemas/example.py",
+            "src/my_api/schemas/v1/__init__.py",
+            "src/my_api/schemas/v1/example.py",
             "scripts/README.md",
             "scripts/seed.py",
             "tests/conftest.py",
@@ -232,7 +238,7 @@ class TestRestApiRender:
             "tests/integration/__init__.py",
         }
 
-        routes = (target / "src/my_api/routes/items.py").read_text()
+        routes = (target / "src/my_api/routes/v1/items.py").read_text()
         assert "db.session" in routes
         db_py = (target / "src/my_api/core/db.py").read_text()
         assert "flask_sqlalchemy" in db_py
@@ -263,14 +269,17 @@ class TestRestApiRender:
             "src/my_api/__init__.py",
             "src/my_api/core/__init__.py",
             "src/my_api/core/config.py",
+            "src/my_api/core/middleware.py",
             "src/my_api/core/db.py",
             "src/my_api/main.py",
             "src/my_api/models/__init__.py",
             "src/my_api/models/example.py",
             "src/my_api/routes/__init__.py",
-            "src/my_api/routes/items.py",
+            "src/my_api/routes/v1/__init__.py",
+            "src/my_api/routes/v1/items.py",
             "src/my_api/schemas/__init__.py",
-            "src/my_api/schemas/example.py",
+            "src/my_api/schemas/v1/__init__.py",
+            "src/my_api/schemas/v1/example.py",
             "scripts/README.md",
             "scripts/seed.py",
             "tests/conftest.py",
@@ -324,12 +333,15 @@ class TestRestApiRender:
             "src/my_api/__init__.py",
             "src/my_api/core/__init__.py",
             "src/my_api/core/config.py",
+            "src/my_api/core/middleware.py",
             "src/my_api/core/redis.py",
             "src/my_api/main.py",
             "src/my_api/routes/__init__.py",
-            "src/my_api/routes/items.py",
+            "src/my_api/routes/v1/__init__.py",
+            "src/my_api/routes/v1/items.py",
             "src/my_api/schemas/__init__.py",
-            "src/my_api/schemas/example.py",
+            "src/my_api/schemas/v1/__init__.py",
+            "src/my_api/schemas/v1/example.py",
             "src/my_api/tasks/__init__.py",
             "src/my_api/tasks/example.py",
             "src/my_api/worker.py",

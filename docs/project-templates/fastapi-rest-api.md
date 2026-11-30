@@ -8,8 +8,8 @@ skipped cleanly when you don't need them. `pydantic-settings`-backed
 config is always on: this template exists to show the shape of a project
 past "hello world," not to stay minimal.
 
-It generates one example resource, `items` (`GET/POST /items/`,
-`GET/DELETE /items/{id}`), backed by an in-memory store by default or a
+It generates one example resource, `items` (`GET/POST /v1/items/`,
+`GET/DELETE /v1/items/{id}`), backed by an in-memory store by default or a
 real database if you pick one — enough to see every layer actually wired
 together, not just declared.
 
@@ -59,18 +59,21 @@ src/{{ package_name }}/
   main.py              FastAPI entrypoint — app, lifespan, mounted routers
   worker.py            worker entrypoint (iff a worker is chosen)
   scheduler.py          scheduler entrypoint (iff a worker is chosen)
-  routes/               one module per HTTP resource
-    items.py
+  routes/               one module per HTTP resource, grouped by API version
+    v1/
+      items.py            mounted at /v1 via app.include_router(..., prefix="/v1")
   tasks/                 one module per background job (iff a worker is chosen)
     example.py
   core/                   shared infrastructure
     config.py               settings (pydantic-settings) — always
+    middleware.py            CORS + a response-timing header — always
     db.py                    async engine/session (iff a database is chosen)
     redis.py                 Redis client (iff redis resolves true)
-  schemas/                Pydantic request/response models, one file per resource
-    items.py
-  models/                  {orm} models, one file per resource (iff a database is chosen)
-    items.py
+  schemas/                Pydantic request/response models, grouped by version
+    v1/
+      example.py             example resource's request/response models
+  models/                  {orm} models, one file per resource, NOT versioned (iff a database is chosen)
+    example.py
 scripts/                 one-off/operational scripts — always present, plus seed.py (iff a database is chosen)
 tests/
   unit/                   no I/O
@@ -89,15 +92,20 @@ enforced rule.**
 - **Strictly opinionated** — Brupy always uses this exact name and
   location, and every generated project agrees: `main.py` (never
   renamed, never moved), `worker.py` (same, when present), `routes/`
-  (one module per resource — routers are individually imported and
-  mounted in `main.py`, so this is the one place with real load-bearing
-  significance), `tasks/` (one module per job, mirroring `routes/`), and
-  `core/` for shared infrastructure every route or task might reasonably
-  depend on.
-- **A default, not a rule** — `schemas/` and `models/` are already
-  packages, one file per resource, mirroring `routes/`/`tasks/`; and
-  `scripts/` is a place brupy always provides for one-off/operational
-  scripts, though nothing requires anything to live there.
+  (one module per resource, grouped by API version — routers are
+  individually imported and mounted with a version prefix in
+  `main.py`, so this is the one place with real load-bearing
+  significance), `tasks/` (one module per job, mirroring `routes/`),
+  and `core/` for shared infrastructure every route or task might
+  reasonably depend on.
+- **A default, not a rule** — `schemas/` is versioned the same way as
+  `routes/` (a breaking change gets a new `v2/` sibling rather than
+  changing `v1/` in place); `models/` is already a package, one file
+  per resource, but deliberately **not** versioned — it's a
+  persistence shape, not a wire contract, so the same `models/` keeps
+  serving every schema version. `scripts/` is a place brupy always
+  provides for one-off/operational scripts, though nothing requires
+  anything to live there.
 
 Notice `models/` and the engine/session setup in `db.py` live outside
 `core/`, not inside it. That's deliberate: `core/` is config plus
@@ -135,10 +143,14 @@ uv run fastapi dev src/my_api/main.py
 
 # in a separate process, start the worker
 uv run taskiq worker my_api.worker:broker --app-dir src
+
+# in a third process, start the scheduler (optional — only needed if
+# you actually want the example task's periodic schedule to fire)
+uv run taskiq scheduler my_api.scheduler:scheduler --app-dir src
 ```
 
 Open `http://127.0.0.1:8000` — `/docs` has interactive Swagger UI for
-the `items` resource, and `POST /tasks/add?a=1&b=2` enqueues a demo
+the `items` resource (mounted at `/v1/items`), and `POST /tasks/add?a=1&b=2` enqueues a demo
 background task and returns its id. The worker needs RabbitMQ reachable
 at `RABBITMQ_URL` (see `.env`); the Redis client (`redis_client`,
 exported from `core/redis.py`) needs Redis reachable at `REDIS_URL`.
