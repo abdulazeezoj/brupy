@@ -88,7 +88,9 @@ Next.js only enforces structure for routing, nothing else):
   import line in `worker.py` (see the comment there for why).
 {% endif %}
 - `src/{{ package_name }}/core/` — shared infrastructure every
-  route/task might depend on: `config.py` (`Settings`, always), {% if database != "none" %}`db.py`
+  route/task might depend on: `config.py` (`Settings`, always),
+  `middleware.py` (CORS headers + a response-timing header, via
+  `setup_middleware(app)`), {% if database != "none" %}`db.py`
   (engine/session setup), {% endif %}{% if redis %}`redis.py` (the `redis_client`), {% endif %}and
   the natural home for anything similar later. Add
   new config fields to `Settings`, not scattered `os.environ` reads.

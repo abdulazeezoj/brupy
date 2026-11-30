@@ -32,8 +32,11 @@ uv run pytest
 {% if config %}
 - `src/{{ package_name }}/core/config.py` — `Settings` (`pydantic-settings`),
   loaded from `.env`. Add new config fields there, not as scattered
-  `os.environ` reads. `core/` is where shared infrastructure lives —
-  config now, and anything else every route might depend on later.
+  `os.environ` reads.
+- `src/{{ package_name }}/core/middleware.py` — CORS headers and a
+  response-timing header, wired via `setup_middleware(app)` in
+  `main.py`. `core/` is where shared infrastructure lives — this and
+  config now, anything else every route might depend on later.
 {% endif %}
 
 ## Conventions

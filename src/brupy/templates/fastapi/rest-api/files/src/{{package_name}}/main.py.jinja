@@ -8,7 +8,8 @@ from {{ package_name }}.core.config import settings
 {% if database != "none" and not migrations %}
 from {{ package_name }}.core.db import init_db
 {% endif %}
-from {{ package_name }}.routes.items import router as items_router
+from {{ package_name }}.core.middleware import setup_middleware
+from {{ package_name }}.routes.v1.items import router as items_router
 {% if worker != "none" %}
 from {{ package_name }}.tasks.example import add
 {% endif %}
@@ -38,7 +39,8 @@ app = FastAPI(title=settings.app_name, debug=settings.debug, lifespan=lifespan)
 {% else %}
 app = FastAPI(title=settings.app_name, debug=settings.debug)
 {% endif %}
-app.include_router(items_router)
+setup_middleware(app)
+app.include_router(items_router, prefix="/v1")
 
 
 @app.get("/")

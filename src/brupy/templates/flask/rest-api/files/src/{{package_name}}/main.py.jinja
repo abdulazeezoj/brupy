@@ -7,7 +7,8 @@ from {{ package_name }}.core.config import settings
 {% if database != "none" %}
 from {{ package_name }}.core.db import init_db
 {% endif %}
-from {{ package_name }}.routes.items import bp as items_bp
+from {{ package_name }}.core.middleware import setup_middleware
+from {{ package_name }}.routes.v1.items import bp as items_bp
 {% if worker == "celery" %}
 from {{ package_name }}.tasks.example import add
 {% endif %}
@@ -31,8 +32,9 @@ def create_app(*, database_url: str | None = None, testing: bool = False) -> Fla
     app.config["SQLALCHEMY_DATABASE_URI"] = database_url or settings.database_url
     init_db(app, testing=testing)
 {% endif %}
+    setup_middleware(app)
 
-    app.register_blueprint(items_bp)
+    app.register_blueprint(items_bp, url_prefix="/v1/items")
 
     @app.get("/")
     def read_root() -> dict[str, str]:

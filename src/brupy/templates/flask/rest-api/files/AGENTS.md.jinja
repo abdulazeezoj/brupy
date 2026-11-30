@@ -41,10 +41,14 @@ Next.js only enforces structure for routing, nothing else):
 - `src/{{ package_name }}/main.py` — **the** Flask entrypoint: the
   `create_app()` factory, blueprint registration, module-level `app`.
   Don't rename or move it.
-- `src/{{ package_name }}/routes/` — **one module per HTTP resource**,
-  each a Flask Blueprint. `items.py` is the example; a new resource is
-  a new file here plus one `app.register_blueprint(...)` line in
-  `main.py`.
+- `src/{{ package_name }}/routes/` — **one module per HTTP resource,
+  grouped by API version** (`v1/`, a future `v2/`, ...), each a Flask
+  Blueprint. `v1/items.py` is the example — its `Blueprint` carries no
+  prefix of its own; `app.register_blueprint(items_bp,
+  url_prefix="/v1/items")` in `main.py` sets the full path. A new
+  resource is a new file under the right version folder plus one
+  `register_blueprint(...)` line; a breaking change gets a new `v2/`
+  sibling instead of changing `v1/` in place.
 {% if worker != "none" %}
 - `src/{{ package_name }}/worker.py` — **the** {{ worker }} entrypoint:
   broker/app setup, importing every `tasks/` module so the worker
@@ -57,19 +61,23 @@ Next.js only enforces structure for routing, nothing else):
   import line in `worker.py` (see the comment there for why).
 {% endif %}
 - `src/{{ package_name }}/core/` — shared infrastructure every
-  route/task might depend on: `config.py` (`Settings`, always), {% if database != "none" %}`db.py`
+  route/task might depend on: `config.py` (`Settings`, always),
+  `middleware.py` (CORS headers + a response-timing header, via
+  `setup_middleware(app)` in `main.py`'s `before_request`/`after_request`
+  hooks), {% if database != "none" %}`db.py`
   (engine/session setup), {% endif %}{% if redis %}`redis.py` (the `redis_client`), {% endif %}and
   the natural home for anything similar later. Add
   new config fields to `Settings`, not scattered `os.environ` reads.
 - `src/{{ package_name }}/schemas/` — Pydantic request/response
-  models, one module per resource, validated manually via
-  `.model_validate()`/`.model_dump()` (Flask has no automatic
-  request-body wiring the way FastAPI does). `items.py` is the
-  example; a new resource is a new file here, re-exported from
-  `__init__.py`.
+  models, validated manually via `.model_validate()`/`.model_dump()`
+  (Flask has no automatic request-body wiring the way FastAPI does),
+  **versioned like `routes/`**: `v1/example.py` is the example,
+  re-exported from `schemas/__init__.py`.
 {% if database != "none" %}
 - `src/{{ package_name }}/models/` — {{ orm }} models, one module per
-  resource. `items.py` is the example; a new resource is a new file
+  resource, **not versioned** (a persistence shape, not a wire
+  contract — a breaking `schemas/v2/` can still read/write the same
+  `models/`). `example.py` is the demo; a new resource is a new file
   here, re-exported from `__init__.py`.
 {% endif %}
 {% if migrations and orm == "flask-sqlalchemy" %}

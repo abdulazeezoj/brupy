@@ -40,9 +40,14 @@ Next.js only enforces structure for routing, nothing else):
 
 - `src/{{ package_name }}/main.py` — **the** FastAPI entrypoint: `app`,
   lifespan, mounted routers. Don't rename or move it.
-- `src/{{ package_name }}/routes/` — **one module per HTTP resource.**
-  `items.py` is the example; a new resource is a new file here plus one
-  `app.include_router(...)` line in `main.py`.
+- `src/{{ package_name }}/routes/` — **one module per HTTP resource,
+  grouped by API version** (`v1/`, a future `v2/`, ...). `v1/items.py`
+  is the example, mounted at `/v1` via `app.include_router(items_router,
+  prefix="/v1")` in `main.py` — each route module keeps its own
+  resource prefix (`/items`), version prefixes are applied at mount
+  time. A new resource is a new file under the right version folder
+  plus one `include_router(...)` line; a breaking change gets a new
+  `v2/` sibling instead of changing `v1/` in place.
 {% if worker != "none" %}
 - `src/{{ package_name }}/worker.py` — **the** {{ worker }} entrypoint:
   broker/app setup, importing every `tasks/` module so the worker
@@ -55,16 +60,21 @@ Next.js only enforces structure for routing, nothing else):
   import line in `worker.py` (see the comment there for why).
 {% endif %}
 - `src/{{ package_name }}/core/` — shared infrastructure every
-  route/task might depend on: `config.py` (`Settings`, always), {% if database != "none" %}`db.py`
+  route/task might depend on: `config.py` (`Settings`, always),
+  `middleware.py` (CORS + a response-timing header, wired via
+  `setup_middleware(app)` in `main.py`), {% if database != "none" %}`db.py`
   (async engine/session), {% endif %}{% if redis %}`redis.py` (the `redis_client`), {% endif %}and
   the natural home for anything similar later. Add
   new config fields to `Settings`, not scattered `os.environ` reads.
 - `src/{{ package_name }}/schemas/` — Pydantic request/response
-  models, one module per resource. `items.py` is the example; a new
-  resource is a new file here, re-exported from `__init__.py`.
+  models, **versioned like `routes/`**: `v1/example.py` is the
+  example, re-exported from `schemas/__init__.py`. A new resource is a
+  new file under the matching version folder.
 {% if database != "none" %}
 - `src/{{ package_name }}/models/` — {{ orm }} models, one module per
-  resource. `items.py` is the example; a new resource is a new file
+  resource, **not versioned** (a persistence shape, not a wire
+  contract — a breaking `schemas/v2/` can still read/write the same
+  `models/`). `example.py` is the demo; a new resource is a new file
   here, re-exported from `__init__.py`.
 {% endif %}
 {% if migrations %}

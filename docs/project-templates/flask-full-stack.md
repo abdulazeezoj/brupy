@@ -78,6 +78,7 @@ StaticFiles(...))`; this template needs neither.
       css/input.css          ...the Tailwind + daisyUI source, style.css built + git-ignored (css=tailwind)
     core/                  shared infrastructure
       config.py              Settings (pydantic-settings, always)
+      middleware.py           CORS + a response-timing header, always
       db.py                  engine/session setup (iff database != none)
       redis.py                Redis client (iff redis resolves true)
     tasks/                 one module per background job (iff worker == celery)

@@ -11,8 +11,8 @@ application-factory entrypoint, two different migration tools depending
 on which ORM you pick, and a background-worker choice that's
 deliberately Celery-only.
 
-Generated with a single `items` resource (`GET/POST /items/`,
-`GET/DELETE /items/{id}`) backed by an in-memory store by default, or a
+Generated with a single `items` resource (`GET/POST /v1/items/`,
+`GET/DELETE /v1/items/{id}`) backed by an in-memory store by default, or a
 real database once you pick one — enough to see every layer wired
 together, not just declared.
 
@@ -46,11 +46,13 @@ uv run flask --app src/my_api/main.py run
 ```
 
 Then open <http://127.0.0.1:5000> — you should see `{"message": "Hello,
-World!"}`, and `/items/` for the generated resource. In a separate
-terminal, start the worker:
+World!"}`, and `/v1/items/` for the generated resource. In a separate
+terminal, start the worker, and in a third (optional) process, the
+scheduler:
 
 ```bash
 PYTHONPATH=src uv run celery -A my_api.worker.celery_app worker --loglevel=info
+PYTHONPATH=src uv run celery -A my_api.scheduler:celery_app beat --loglevel=info
 ```
 
 `PYTHONPATH=src` is required — the app lives under `src/`, and the Celery
@@ -152,18 +154,21 @@ src/{package_name}/
   main.py              Flask entrypoint — create_app() factory, no module-level app
   worker.py            Celery entrypoint (iff worker == celery)
   scheduler.py          Celery Beat entrypoint (iff worker == celery)
-  routes/               one module per HTTP resource — Flask Blueprints
-    items.py              the example resource
+  routes/               one module per HTTP resource — Flask Blueprints, grouped by API version
+    v1/
+      items.py             the example resource — mounted at /v1/items in create_app()
   core/                  shared infrastructure
     config.py              Settings (pydantic-settings, always)
+    middleware.py           CORS headers + a response-timing header (always)
     db.py                  engine/session setup (iff database != none)
     redis.py                Redis client (iff redis resolves true)
   tasks/                 one module per background job (iff worker == celery)
     example.py             the /tasks/add demo task
-  schemas/               Pydantic request/response models, one file per resource
-    items.py
-  models/                 {orm} models, one file per resource (iff database != none)
-    items.py
+  schemas/               Pydantic request/response models, grouped by version
+    v1/
+      example.py            example resource's request/response models
+  models/                 {orm} models, one file per resource, NOT versioned (iff database != none)
+    example.py
 migrations/ or alembic/  iff migrations — directory name depends on orm, see below
 scripts/                 one-off/operational scripts — always present, plus seed.py (iff database != none)
 tests/
@@ -183,12 +188,19 @@ registered via `app.register_blueprint(...)` in `create_app()`, not
 FastAPI routers). `core/`/`tasks/`/`models/`/`schemas/` follow the
 same [opinionated layout](index.md) as every other template: `main.py`,
 `worker.py`, `routes/`, and `tasks/` are fixed, load-bearing names; `core/`
-is shared infrastructure; `schemas/`/`models/` are already packages, one
-file per resource, mirroring `routes/`/`tasks/`.
+is shared infrastructure; `schemas/` is already a package, versioned the
+same way as `routes/` (a breaking change gets a new `v2/` sibling, not
+an in-place edit of `v1/`); `models/` is already a package too, one file
+per resource, but deliberately **not** versioned — it's a persistence
+shape, not a wire contract. A `Blueprint`'s own `url_prefix` stays empty
+on purpose — `app.register_blueprint(items_bp, url_prefix="/v1/items")`
+in `create_app()` is where the version prefix actually gets applied, so
+bumping a version is a one-line change at the registration site, not a
+change to the blueprint itself.
 
 **Request validation** is manual, unlike FastAPI's automatic wiring —
 there's no Flask equivalent of FastAPI parsing Pydantic models straight
-out of the request. `routes/items.py` calls
+out of the request. `routes/v1/items.py` calls
 `ItemCreate.model_validate(request.get_json())` on the way in and
 `ItemRead.model_validate(obj).model_dump()` (via `jsonify(...)`) on the
 way out. `ItemRead` sets `model_config = ConfigDict(from_attributes=True)`
@@ -199,7 +211,7 @@ FastAPI template's, only the call sites differ.
 ## Database & ORM
 
 Picking a `database` other than `none` adds a `models/` and a
-`core/db.py`, and swaps `routes/items.py` for a database-backed version.
+`core/db.py`, and swaps `routes/v1/items.py` for a database-backed version.
 The two `orm` choices produce genuinely different `core/db.py`
 implementations, not just a different import:
 

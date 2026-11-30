@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from {{ package_name }}.schemas import ItemCreate, ItemRead
 
-bp = Blueprint("items", __name__, url_prefix="/items")
+bp = Blueprint("items", __name__)
 
 _items: dict[int, ItemRead] = {}
 _next_id = 1

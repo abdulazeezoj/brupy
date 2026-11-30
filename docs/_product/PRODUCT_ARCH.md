@@ -122,10 +122,10 @@ brupy/
 │           │   │   └── config/                     # rendered iff config option is true
 │           │   └── rest-api/
 │           │       ├── template.json               # options: [database, orm, migrations, worker, broker, redis]
-│           │       ├── files/                       # always rendered — main.py, core/config.py, schemas/, routes/items.py (in-memory), scripts/README.md, env.jinja (-> .env + .env.example)
+│           │       ├── files/                       # always rendered — main.py, core/config.py + middleware.py, schemas/v1/, routes/v1/items.py (in-memory), scripts/README.md, env.jinja (-> .env + .env.example)
 │           │       ├── docker/                       # rendered iff --docker
-│           │       ├── db-sqlmodel/                   # rendered iff orm == sqlmodel; overrides routes/items.py, adds core/db.py + models/, scripts/seed.py
-│           │       ├── db-sqlalchemy/                 # rendered iff orm == sqlalchemy; same shape, SQLAlchemy Core/ORM
+│           │       ├── db-sqlmodel/                   # rendered iff orm == sqlmodel; overrides routes/v1/items.py, adds core/db.py + models/ (not versioned), scripts/seed.py
+│           │       ├── db-sqlalchemy/                 # rendered iff orm == sqlalchemy; same shape (overrides routes/v1/items.py), SQLAlchemy Core/ORM
 │           │       ├── migrations-sqlmodel/            # rendered iff migrations && orm == sqlmodel
 │           │       ├── migrations-sqlalchemy/          # rendered iff migrations && orm == sqlalchemy
 │           │       ├── worker-taskiq/                   # rendered iff worker == taskiq; worker.py (broker-aware) + scheduler.py + tasks/example.py
@@ -136,9 +136,9 @@ brupy/
 │               ├── hello-world/                    # same shape as fastapi/hello-world, on a WSGI Flask(__name__) app
 │               └── rest-api/                       # sync counterpart to fastapi/rest-api — application-factory (create_app()), Celery-only (no Taskiq: async-first, doesn't fit WSGI)
 │                   ├── template.json               # options: [database, orm, migrations, worker, broker, redis]
-│                   ├── files/                       # main.py (create_app factory), core/config.py, schemas/, routes/items.py (in-memory), scripts/README.md, env.jinja (-> .env + .env.example)
+│                   ├── files/                       # main.py (create_app factory), core/config.py + middleware.py, schemas/v1/, routes/v1/items.py (in-memory), scripts/README.md, env.jinja (-> .env + .env.example)
 │                   ├── docker/                       # rendered iff --docker
-│                   ├── db-flask-sqlalchemy/           # rendered iff orm == flask-sqlalchemy; overrides routes/items.py, adds core/db.py + models/, scripts/seed.py
+│                   ├── db-flask-sqlalchemy/           # rendered iff orm == flask-sqlalchemy; overrides routes/v1/items.py, adds core/db.py + models/ (not versioned), scripts/seed.py
 │                   ├── db-sqlalchemy/                 # rendered iff orm == sqlalchemy; same shape, manual SQLAlchemy Core/ORM
 │                   ├── migrations-flask-sqlalchemy/    # rendered iff migrations && orm == flask-sqlalchemy; Flask-Migrate (needs a Flask-SQLAlchemy db object)
 │                   ├── migrations-sqlalchemy/          # rendered iff migrations && orm == sqlalchemy; bare Alembic
@@ -277,7 +277,7 @@ until it's filled in and flipped to `"enabled": true`.
   `worker-taskiq` layer adds worker code only when that worker was
   chosen. **A later layer's file silently overwrites an earlier one at
   the same relative path** — that's the mechanism rest-api uses to swap
-  in a DB-backed `routes/items.py`/`main.py` over the base in-memory
+  in a DB-backed `routes/v1/items.py`/`main.py` over the base in-memory
   ones, rather than sprinkling `{% if %}` through shared code files (see
   §4.2). `TemplateMeta.supports_docker` is derived, not stored — `any(
   layer.dir == "docker" for layer in template.layers)`.
@@ -400,9 +400,9 @@ a given file makes templates harder to maintain:
 
 - **Layers** (preferred for code): a whole file either exists for a
   given combination of choices or it doesn't. `db-sqlmodel/` and
-  `db-sqlalchemy/` each ship their own complete `routes/items.py` and
+  `db-sqlalchemy/` each ship their own complete `routes/v1/items.py` and
   `core/db.py` — no shared file has ORM-specific branches in it. Keeps
-  generated *code* readable (a developer opens `routes/items.py` and
+  generated *code* readable (a developer opens `routes/v1/items.py` and
   sees one clean implementation, not four nested `{% if %}` blocks).
 - **Inline `{% if %}`** (acceptable for "gathering" files): some files
   inherently need to mention *multiple* orthogonal choices in one place
@@ -456,20 +456,26 @@ Applied here:
     worker is chosen); a separate process from `worker.py` that only
     decides *when* to enqueue a task, mirroring the same "one obvious
     file" rule.
-  - `routes/` — one module per HTTP resource. This is the "app/" of
-    this layout: the one place with real, load-bearing significance
-    (routers get individually imported and mounted in `main.py`).
+  - `routes/` — one module per HTTP resource, grouped by API version
+    (`v1/`, a future `v2/`, ...). This is the "app/" of this layout:
+    the one place with real, load-bearing significance (routers get
+    individually imported and mounted with a version prefix in
+    `main.py`).
   - `tasks/` — one module per background job, mirroring `routes/`.
   - `core/` — shared infrastructure every route/task might reasonably
-    depend on: `config.py` (always), `db.py` (async engine/session, iff
-    a database is chosen), `redis.py` (iff redis resolves true) — the
-    folder's job is "cross-cutting plumbing," not "everything that
+    depend on: `config.py` (always), `middleware.py` (CORS + a
+    response-timing header, always), `db.py` (async engine/session,
+    iff a database is chosen), `redis.py` (iff redis resolves true) —
+    the folder's job is "cross-cutting plumbing," not "everything that
     isn't a route."
-  - `schemas/` — Pydantic contracts, one module per resource,
-    re-exported from `__init__.py` — mirroring `routes/`/`tasks/`.
+  - `schemas/` — Pydantic contracts, **versioned the same way as
+    `routes/`** (a breaking change gets a new `v2/` sibling rather than
+    an in-place edit of `v1/`), one module per resource, re-exported
+    from `__init__.py`.
   - `models/` — ORM models (iff a database is chosen), one module per
-    resource, re-exported from `__init__.py` — same shape as
-    `schemas/`.
+    resource, re-exported from `__init__.py` — **deliberately not
+    versioned**: a persistence shape, not a wire contract, so the same
+    `models/` keeps serving every schema version.
 - **A default, not a rule** — `scripts/` (one-off and operational
   scripts, e.g. seeding) is a place brupy always provides so a project
   isn't missing an obvious home for that kind of thing, but nothing

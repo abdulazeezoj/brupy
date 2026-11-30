@@ -481,10 +481,10 @@ def test_rest_api_in_memory_default(tmp_path: Path):
     answers = make_rest_api_answers(database="none", orm="none", migrations=False)
     created = render("fastapi", "rest-api", target, answers)
 
-    assert Path("src/my_api/routes/items.py") in created
+    assert Path("src/my_api/routes/v1/items.py") in created
     assert Path("src/my_api/core/db.py") not in created
     assert Path("alembic.ini") not in created
-    routes = (target / "src/my_api/routes/items.py").read_text()
+    routes = (target / "src/my_api/routes/v1/items.py").read_text()
     assert "_items" in routes  # the in-memory store
     _assert_all_python_files_parse(target)
     _assert_valid_toml(target / "pyproject.toml")
@@ -503,7 +503,7 @@ def test_rest_api_sqlite_sqlmodel_with_migrations(tmp_path: Path):
     assert Path("alembic/script.py.mako") in created
     assert Path("alembic/versions/.gitkeep") in created
 
-    routes = (target / "src/my_api/routes/items.py").read_text()
+    routes = (target / "src/my_api/routes/v1/items.py").read_text()
     assert "get_session" in routes
     assert "sqlmodel" in (target / "src/my_api/core/db.py").read_text()
 

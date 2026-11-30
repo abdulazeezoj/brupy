@@ -193,6 +193,7 @@ src/{{ package_name }}/
 {% endif %}
   core/                     shared infrastructure
     config.py                settings (pydantic-settings)
+    middleware.py             CORS + request-timing, wired via setup_middleware(app)
     templates.py              the shared Jinja2Templates instance
 {% if database != "none" %}
     db.py                     async engine/session

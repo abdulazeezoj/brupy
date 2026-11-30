@@ -21,6 +21,10 @@ uv run pytest
 Settings are loaded from `.env` via `pydantic-settings` (see
 `src/{{ package_name }}/core/config.py`). `.env` is already git-ignored;
 `.env.example` is the checked-in reference of what vars exist.
+
+CORS and a response-timing header are wired up in
+`src/{{ package_name }}/core/middleware.py`; configure allowed origins
+via `cors_origins` in `Settings`.
 {% endif %}
 {% if docker %}
 ## Docker
