@@ -38,6 +38,7 @@ Success! Created my-api at ./my-api
 
 Next steps:
   cd my-api
+  uv run alembic revision --autogenerate -m "describe your change"
   uv run alembic upgrade head
   uv run fastapi dev src/my_api/main.py
   uv run taskiq worker my_api.worker:broker --app-dir src   # separate process

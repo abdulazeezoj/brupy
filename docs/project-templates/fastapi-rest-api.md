@@ -136,6 +136,7 @@ Once it's generated:
 cd my-api
 
 # migrations are on, so the schema doesn't exist until you run this
+uv run alembic revision --autogenerate -m "describe your change"
 uv run alembic upgrade head
 
 # start the API
